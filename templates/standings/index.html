@@ -1,0 +1,81 @@
+<!--Navigation page to select series to view standings for-->
+{% extends "base.html" %}
+{% block title %}Championship Standings — Motorsports Tracker{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-header-inner">
+      <div class="breadcrumb">
+        <a href="{{ url_for('main.index') }}">Home</a>
+        <span class="sep">/</span>
+        Standings
+      </div>
+      <h1 class="page-title">Championship Standings</h1>
+      <p class="page-subtitle">Select a series to view driver and team standings.</p>
+    </div>
+  </div>
+
+  {% if series_list %}
+  <div class="grid-3" style="gap:16px;">
+    {% for s in series_list %}
+
+    <!-- Each card links directly to that series's standings page -->
+    <a href="{{ url_for('standings.series_standings', series_id=s.SeriesID) }}"
+       class="series-card">
+      <div class="series-card-header">
+        <span class="series-name">{{ s.SeriesName }}</span>
+        <!-- Trophy icon on each card -->
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;">
+          <path d="M6 9H4.5a2.5 2.5 0 010-5H6"/>
+          <path d="M18 9h1.5a2.5 2.5 0 000-5H18"/>
+          <path d="M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+          <path d="M18 2H6v7a6 6 0 0012 0V2z"/>
+        </svg>
+      </div>
+      <div class="series-card-body">
+        <p style="font-size:13px;color:var(--text-2);line-height:1.5;">
+          {{ s.Description[:100] ~ '…' if s.Description and s.Description|length > 100
+             else (s.Description or 'View driver and team championship standings.') }}
+        </p>
+        <!-- Mini stats chips at the bottom of each card — event count and categories -->
+        <div class="flex-center gap-12 mt-16" style="font-size:12px;color:var(--text-3);">
+          <span class="flex-center gap-8">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            {{ s.events.count() }} events
+          </span>
+          {% if s.categories %}
+            {% for cat in s.categories[:2] %}
+              <span class="tag tag-default">{{ cat.CategoryName }}</span>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </div>
+    </a>
+
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <!-- Empty state — shown when no series have been loaded via the scraper yet -->
+  <div style="padding:64px;text-align:center;background:var(--surface);
+              border:1px solid var(--border);border-radius:var(--radius-lg);">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="1.5" style="color:var(--text-3);margin:0 auto 16px;">
+      <path d="M6 9H4.5a2.5 2.5 0 010-5H6"/>
+      <path d="M18 9h1.5a2.5 2.5 0 000-5H18"/>
+      <path d="M18 2H6v7a6 6 0 0012 0V2z"/>
+    </svg>
+    <p style="color:var(--text-3);font-size:14px;">No series loaded yet.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

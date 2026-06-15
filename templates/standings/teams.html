@@ -1,0 +1,196 @@
+<!-- full team standings for a specific series-->
+{% extends "base.html" %}
+{% block title %}{{ series.SeriesName }} Team Standings — Motorsports Tracker{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-header-inner">
+      <div class="breadcrumb">
+        <a href="{{ url_for('main.index') }}">Home</a>
+        <span class="sep">/</span>
+        <a href="{{ url_for('standings.standings_home') }}">Standings</a>
+        <span class="sep">/</span>
+        <a href="{{ url_for('standings.series_standings', series_id=series.SeriesID) }}">
+          {{ series.SeriesName }}
+        </a>
+        <span class="sep">/</span>
+        Teams
+      </div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;
+                  flex-wrap:wrap;gap:16px;">
+        <h1 class="page-title">Constructor Standings<br>
+          <span style="font-size:0.45em;color:var(--text-2);">{{ series.SeriesName }}</span>
+        </h1>
+        <a href="{{ url_for('standings.series_standings', series_id=series.SeriesID) }}"
+           class="btn btn-outline btn-sm" style="margin-bottom:12px;">
+          ← Back to Overview
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!--Optional filter bar -->
+  {% if categories or classes %}
+  <form method="GET" id="filter-form"
+        action="{{ url_for('standings.team_standings_full', series_id=series.SeriesID) }}">
+    <div style="background:var(--bg-3);border:1px solid var(--border);
+                border-radius:var(--radius-lg);padding:14px 20px;
+                display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" style="color:var(--text-3);">
+        <polygon points="22,3 2,3 10,12.46 10,19 14,21 14,12.46"/>
+      </svg>
+      <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-3);
+                   letter-spacing:0.08em;text-transform:uppercase;">Filter:</span>
+
+      {% if categories %}
+      <label style="font-family:var(--font-mono);font-size:10px;letter-spacing:0.1em;
+                    text-transform:uppercase;color:var(--text-3);">Category</label>
+      <select name="category_id" onchange="this.form.submit()"
+              style="background:var(--surface);border:1px solid var(--border);
+                     border-radius:var(--radius);color:var(--text);padding:7px 24px 7px 10px;
+                     font-size:13px;cursor:pointer;outline:none;font-family:var(--font-body);">
+        <option value="">All</option>
+        {% for cat in categories %}
+          <option value="{{ cat.CategoryID }}"
+                  {% if category_id == cat.CategoryID %}selected{% endif %}>
+            {{ cat.CategoryName }}
+          </option>
+        {% endfor %}
+      </select>
+      {% endif %}
+
+      {% if classes %}
+      <label style="font-family:var(--font-mono);font-size:10px;letter-spacing:0.1em;
+                    text-transform:uppercase;color:var(--text-3);">Class</label>
+      <select name="class_id" onchange="this.form.submit()"
+              style="background:var(--surface);border:1px solid var(--border);
+                     border-radius:var(--radius);color:var(--text);padding:7px 24px 7px 10px;
+                     font-size:13px;cursor:pointer;outline:none;font-family:var(--font-body);">
+        <option value="">All</option>
+        {% for cls in classes %}
+          <option value="{{ cls.ClassID }}"
+                  {% if class_id == cls.ClassID %}selected{% endif %}>
+            {{ cls.ClassName }}
+          </option>
+        {% endfor %}
+      </select>
+      {% endif %}
+    </div>
+  </form>
+  {% endif %}
+
+  <!-- Summary and cross-link -->
+  <div style="display:flex;align-items:center;justify-content:space-between;
+              margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+    <div class="section-title" style="margin-bottom:0;">
+      {{ team_standings | length }} Team{{ 's' if team_standings | length != 1 }}
+      {% if selected_category %} — {{ selected_category.CategoryName }}{% endif %}
+      {% if selected_class %}    — {{ selected_class.ClassName }}{% endif %}
+    </div>
+    <a href="{{ url_for('standings.driver_standings_full', series_id=series.SeriesID,
+                        category_id=category_id or '', class_id=class_id or '') }}"
+       class="btn btn-ghost btn-sm">Driver Standings →</a>
+  </div>
+
+  <!-- Full team standings table -->
+  <div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:44px;">Pos</th>
+          <th>Team</th>
+          <th style="text-align:right;">Points</th>
+          <th style="text-align:center;">Wins</th>
+          <th style="text-align:center;">Podiums</th>
+          <th style="text-align:center;">Car Entries</th>
+          <th style="text-align:center;">Best Finish</th>
+          <th style="text-align:center;">Pts / Entry</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if team_standings %}
+          {% set leader_pts = team_standings[0].points %}
+
+          {% for row in team_standings %}
+          <tr style="{% if loop.first %}border-left:3px solid var(--accent){% endif %}">
+
+            <td>
+              <span class="pos-badge pos-{{ row.position if row.position <= 3 else 'other' }}">
+                {{ row.position }}
+              </span>
+            </td>
+
+            <td>
+              <div style="font-family:var(--font-display);font-size:15px;font-weight:700;
+                          text-transform:uppercase;letter-spacing:0.03em;">
+                {{ row.team.TeamName }}
+              </div>
+            </td>
+
+            <!-- Points and gap -->
+            <td style="font-family:var(--font-display);font-size:18px;font-weight:900;
+                       text-align:right;">
+              {{ row.points | int }}
+              {% if not loop.first %}
+                <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-3);
+                             text-align:right;">
+                  –{{ (leader_pts - row.points) | int }}
+                </div>
+              {% else %}
+                <div style="font-family:var(--font-mono);font-size:10px;
+                             color:var(--accent);text-align:right;">leader</div>
+              {% endif %}
+            </td>
+
+            <td style="text-align:center;font-family:var(--font-mono);font-size:13px;">
+              {{ row.wins }}
+            </td>
+
+            <td style="text-align:center;font-family:var(--font-mono);font-size:13px;">
+              {{ row.podiums }}
+            </td>
+
+            <!-- Car Entries -->
+            <td style="text-align:center;font-family:var(--font-mono);font-size:13px;
+                       color:var(--text-2);">
+              {{ row.entries }}
+            </td>
+
+            <td style="text-align:center;">
+              {% if row.best %}
+                <span class="pos-badge pos-{{ row.best if row.best <= 3 else 'other' }}"
+                      style="font-size:11px;">{{ row.best }}</span>
+              {% else %}
+                <span style="color:var(--text-3);">—</span>
+              {% endif %}
+            </td>
+
+            <!-- Average points per car entry -->
+            <td style="text-align:center;font-family:var(--font-mono);font-size:12px;
+                       color:var(--text-2);">
+              {% if row.entries > 0 %}
+                {{ (row.points / row.entries) | round(1) }}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+
+          </tr>
+          {% endfor %}
+
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align:center;padding:48px;color:var(--text-3);">
+              No team standings data available yet.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}

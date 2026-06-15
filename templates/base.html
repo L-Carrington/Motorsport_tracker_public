@@ -1,0 +1,125 @@
+<!-- Base template for the application -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Motorsports Tracker{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Track motorsport events, standings, results and circuits in one place.{% endblock %}">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,500;0,700;0,900;1,700&family=Barlow:wght@300;400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+  {% block extra_css %}{% endblock %}
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+
+  <style>
+    body { background: #0a0c0f; color: #e8eaed; }
+  </style>
+</head>
+<body>
+<div class="page-wrapper">
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container">
+      <div class="navbar-inner" id="navbar-inner">
+
+        <a href="{{ url_for('main.index') }}" class="navbar-brand">
+          Motorsports Tracker<span style="color:var(--accent)">.</span>
+        </a>
+
+        <ul class="navbar-nav">
+          <li><a href="{{ url_for('main.index') }}"    {% if request.endpoint == 'main.index'    %}class="active"{% endif %}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+            Home</a></li>
+          <li><a href="{{ url_for('series.list_series') }}" {% if 'series' in request.endpoint %}class="active"{% endif %}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+            Series</a></li>
+          <li><a href="{{ url_for('main.calendar') }}"  {% if request.endpoint == 'main.calendar' %}class="active"{% endif %}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Calendar</a></li>
+          <li><a href="{{ url_for('tracks.list_tracks') }}" {% if 'tracks' in request.endpoint %}class="active"{% endif %}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+            Circuits</a></li>
+          <li><a href="{{ url_for('main.map_view') }}"  {% if request.endpoint == 'main.map_view' %}class="active"{% endif %}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1,6 1,22 8,18 16,22 23,18 23,2 16,6 8,2"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+            Map</a></li>
+          <li><a href="{{ url_for('standings.standings_home') }}" {% if 'standings' in request.endpoint %}class="active"{% endif %}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 010-5H6"/><path d="M18 9h1.5a2.5 2.5 0 000-5H18"/><path d="M18 2H6v7a6 6 0 0012 0V2z"/><path d="M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/></svg>
+            Standings</a></li>
+        </ul>
+
+        <!-- Search -->
+        <div class="navbar-search">
+          <span class="search-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          </span>
+          <input type="text" id="navbar-search" placeholder="Search series, circuits, events…" autocomplete="off">
+          <div class="search-dropdown" id="search-dropdown"></div>
+        </div>
+
+        <!-- Auth -->
+        <div class="navbar-auth">
+          {% if session.get('user_id') %}
+            <a href="{{ url_for('profile.dashboard') }}" class="btn btn-ghost btn-sm flex-center gap-8">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              {{ session.username }}
+            </a>
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-ghost btn-sm">Logout</a>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}"    class="btn btn-ghost btn-sm">Login</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Sign Up</a>
+          {% endif %}
+        </div>
+
+        <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+
+      </div>
+    </div>
+  </nav>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container" style="padding-top:16px;">
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            {{ msg }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!--  Page body -->
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer  -->
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">Motorsports Tracker<span style="color:var(--accent)">.</span></div>
+        <div class="footer-text">Aggregating motorsport data from multiple series worldwide.</div>
+        <div class="footer-text" style="font-family:var(--font-mono);font-size:11px;">
+          &copy; {{ 2026 }} Motorsports Tracker - Uni development project by Luke Carrington
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</div><!-- .page-wrapper -->
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

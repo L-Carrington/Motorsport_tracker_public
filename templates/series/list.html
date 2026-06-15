@@ -1,0 +1,50 @@
+<!--List of all series-->
+{% extends "base.html" %}
+{% block title %}Series — Motorsports Tracker{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-header-inner">
+      <div class="breadcrumb">
+        <a href="{{ url_for('main.index') }}">Home</a>
+        <span class="sep">/</span>
+        Series
+      </div>
+      <h1 class="page-title">All Series</h1>
+    </div>
+  </div>
+
+  {% if series_list %}
+  <div class="grid-3" style="gap:16px;">
+    {% for s in series_list %}
+    <a href="{{ url_for('series.series_detail', series_id=s.SeriesID) }}" class="series-card">
+      <div class="series-card-header">
+        <span class="series-name">{{ s.SeriesName }}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-3);flex-shrink:0"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+      <div class="series-card-body">
+        <p style="font-size:13px;color:var(--text-2);line-height:1.5;">
+          {{ s.Description[:120] ~ '…' if s.Description and s.Description|length > 120 else (s.Description or 'No description available.') }}
+        </p>
+        {% if s.categories %}
+        <div class="flex-center gap-8 mt-16" style="flex-wrap:wrap;">
+          {% for cat in s.categories[:4] %}
+            <span class="tag tag-default">{{ cat.CategoryName }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="padding:64px;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--text-3);margin:0 auto 16px;"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+    <p style="color:var(--text-3);font-size:14px;">No series loaded yet.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

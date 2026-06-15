@@ -1,0 +1,229 @@
+<!-- Dashboard view for the user's profile with upcoming events for their favourite series and tracks-->
+{% extends "base.html" %}
+{% block title %}My Dashboard — Motorsports Tracker{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-header-inner">
+      <div class="breadcrumb">
+        <a href="{{ url_for('main.index') }}">Home</a>
+        <span class="sep">/</span>
+        My Dashboard
+      </div>
+      <h1 class="page-title">Welcome back,<br>
+        <em style="font-style:italic;color:var(--accent);">{{ user.Username }}</em>
+      </h1>
+    </div>
+  </div>
+
+  <!-- Quick action row -->
+  <div class="flex-center gap-12 mb-32" style="flex-wrap:wrap;">
+    <a href="{{ url_for('profile.favourites') }}" class="btn btn-outline btn-sm">
+      ★ Manage Favourites
+    </a>
+    <a href="{{ url_for('main.calendar') }}" class="btn btn-ghost btn-sm">
+      View Full Calendar
+    </a>
+    {% if user.favourite_series %}
+      <a href="{{ url_for('api.series_ics', series_id=user.favourite_series[0].SeriesID) }}"
+         class="btn btn-ghost btn-sm">
+        📅 Subscribe (.ics)
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Upcoming events from saved series -->
+  <div class="section-title">
+    Upcoming Races
+    {% if user.favourite_series %}
+      <span style="font-size:11px;color:var(--text-3);font-weight:400;text-transform:none;
+                   letter-spacing:0;margin-left:8px;">
+        from your saved series
+      </span>
+    {% endif %}
+  </div>
+
+  {% if upcoming_events %}
+  <div class="card mb-32">
+    {% for event in upcoming_events %}
+    <a href="{{ url_for('events.event_detail', event_id=event.EventID) }}" class="event-row">
+
+      <!-- Date block -->
+      {% if event.EventDateTime %}
+      <div class="event-date-block">
+        <div class="month">{{ event.EventDateTime.strftime('%b') }}</div>
+        <div class="day">{{ event.EventDateTime.strftime('%-d') }}</div>
+      </div>
+      {% endif %}
+
+      <div class="event-info">
+        <div class="event-name">{{ event.EventName or 'Race Event' }}</div>
+        <div class="event-meta">
+          <!-- Series, circuit and time -->
+          {% if event.series %}
+            <span class="tag tag-accent" style="font-size:9px;margin-right:6px;">
+              {{ event.series.SeriesName }}
+            </span>
+          {% endif %}
+          {{ event.track.TrackName if event.track else '—' }}
+          {% if event.EventDateTime %}
+            · {{ event.EventDateTime.strftime('%H:%M UTC') }}
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Days until the event -->
+      {% set days_until = (event.EventDateTime - now).days if event.EventDateTime else None %}
+      {% if days_until is not none and days_until <= 14 %}
+        <span class="tag tag-warning" style="flex-shrink:0;">
+          {% if days_until == 0 %}Today!
+          {% elif days_until == 1 %}Tomorrow
+          {% else %}{{ days_until }}d
+          {% endif %}
+        </span>
+      {% endif %}
+
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" style="color:var(--text-3);flex-shrink:0;margin-left:8px;">
+        <path d="M5 12h14M12 5l7 7-7 7"/>
+      </svg>
+
+    </a>
+    {% endfor %}
+  </div>
+
+  {% elif user.favourite_series %}
+    <!-- Has saved series but no upcoming events in them -->
+    <div style="padding:32px;text-align:center;background:var(--surface);
+                border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:32px;">
+      <p style="color:var(--text-3);font-size:14px;">No upcoming events found in your saved series.</p>
+    </div>
+
+  {% else %}
+    <!-- No saved series yet -->
+    <div style="padding:40px;text-align:center;background:var(--surface);
+                border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:32px;">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.5" style="color:var(--text-3);margin:0 auto 12px;">
+        <circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/>
+      </svg>
+      <p style="color:var(--text-2);font-size:14px;margin-bottom:12px;">
+        Save series to see upcoming events here.
+      </p>
+      <a href="{{ url_for('series.list_series') }}" class="btn btn-primary btn-sm">
+        Browse Series
+      </a>
+    </div>
+  {% endif %}
+
+  <div class="grid-2" style="gap:24px;align-items:start;">
+
+    <!-- Saved Series cards -->
+    <div>
+      <div class="section-title">
+        Saved Series ({{ user.favourite_series | length }})
+      </div>
+
+      {% if user.favourite_series %}
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for s in user.favourite_series[:6] %}
+        <a href="{{ url_for('series.series_detail', series_id=s.SeriesID) }}"
+           class="series-card">
+          <div class="series-card-header">
+            <span class="series-name">{{ s.SeriesName }}</span>
+            <div class="flex-center gap-8">
+              <span style="font-size:12px;color:var(--text-3);">{{ s.events.count() }} events</span>
+              <a href="{{ url_for('api.series_ics', series_id=s.SeriesID) }}"
+                 onclick="event.stopPropagation()"
+                 class="tag tag-default" style="text-decoration:none;font-size:9px;">
+                .ics
+              </a>
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+
+        {% if user.favourite_series | length > 6 %}
+          <a href="{{ url_for('profile.favourites') }}" class="btn btn-ghost btn-sm">
+            +{{ user.favourite_series | length - 6 }} more →
+          </a>
+        {% endif %}
+      </div>
+
+      {% else %}
+      <div style="padding:24px;text-align:center;background:var(--surface);
+                  border:1px solid var(--border);border-radius:var(--radius-lg);">
+        <p style="color:var(--text-3);font-size:13px;">No saved series yet.</p>
+        <a href="{{ url_for('series.list_series') }}" class="btn btn-outline btn-sm mt-8">
+          Browse Series
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    {# ── Saved Circuits ───────────────────────────────────────────────────── #}
+    <div>
+      <div class="section-title">
+        Saved Circuits ({{ user.favourite_tracks | length }})
+      </div>
+
+      {% if user.favourite_tracks %}
+      <div class="card">
+        {% for track in user.favourite_tracks[:6] %}
+        <a href="{{ url_for('tracks.track_detail', track_id=track.TrackID) }}" class="event-row">
+          <div class="event-info">
+            <div class="event-name">{{ track.TrackName }}</div>
+            <!-- Show the next event at this track, or "No upcoming events" -->
+            {% set next_evt = track_next_event.get(track.TrackID) %}
+            <div class="event-meta">
+              {% if next_evt %}
+                Next: {{ next_evt.EventName or 'Event' }}
+                {% if next_evt.EventDateTime %}
+                  · {{ next_evt.EventDateTime.strftime('%d %b') }}
+                {% endif %}
+              {% else %}
+                No upcoming events
+              {% endif %}
+            </div>
+          </div>
+          {% if track.FIA_Grade %}
+            <span class="tag fia-{{ track.FIA_Grade }}" style="flex-shrink:0;">
+              FIA {{ track.FIA_Grade }}
+            </span>
+          {% endif %}
+        </a>
+        {% endfor %}
+
+        {% if user.favourite_tracks | length > 6 %}
+        <div style="padding:12px 20px;border-top:1px solid var(--border);">
+          <a href="{{ url_for('profile.favourites') }}" class="btn btn-ghost btn-sm">
+            +{{ user.favourite_tracks | length - 6 }} more →
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+      {% else %}
+      <div style="padding:24px;text-align:center;background:var(--surface);
+                  border:1px solid var(--border);border-radius:var(--radius-lg);">
+        <p style="color:var(--text-3);font-size:13px;">No saved circuits yet.</p>
+        <a href="{{ url_for('main.map_view') }}" class="btn btn-outline btn-sm mt-8">
+          Explore Map
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    //Get current data for calculating days until events
+  const now = new Date('{{ now.isoformat() }}');
+</script>
+{% endblock %}

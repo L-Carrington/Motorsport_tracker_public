@@ -1,0 +1,2 @@
+# Motorsport_tracker
+The Motosports Events Tracker is a web application designed to aggregate and present event information from various series. The platform enables users to view data including schedules, standings, results, weather and circuit data in one place. This provides a better solution to existing options for motorsport fans because it means that they do not have to visit multiple different websites or apps to keep track of their favourite series

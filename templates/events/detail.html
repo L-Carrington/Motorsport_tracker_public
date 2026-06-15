@@ -1,0 +1,150 @@
+<!--Show full event details and results-->
+{% extends "base.html" %}
+{% block title %}{{ event.EventName or 'Event' }} — Motorsports Tracker{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-header-inner">
+      <div class="breadcrumb">
+        <a href="{{ url_for('main.index') }}">Home</a>
+        <span class="sep">/</span>
+        {% if event.series %}
+        <a href="{{ url_for('series.series_detail', series_id=event.SeriesID) }}">{{ event.series.SeriesName }}</a>
+        <span class="sep">/</span>
+        {% endif %}
+        {{ event.EventName or 'Event' }}
+      </div>
+
+      <h1 class="page-title">{{ event.EventName or 'Event' }}</h1>
+
+      <div class="flex-center gap-12 mt-16" style="flex-wrap:wrap;">
+        {% if event.series %}
+          <span class="tag tag-accent">{{ event.series.SeriesName }}</span>
+        {% endif %}
+        {% if event.track %}
+          <a href="{{ url_for('tracks.track_detail', track_id=event.TrackID) }}" class="tag tag-default" style="text-decoration:none;">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+            {{ event.track.TrackName }}
+          </a>
+        {% endif %}
+        {% if event.EventDateTime %}
+          <span class="tag tag-default" style="font-family:var(--font-mono);">
+            {{ event.EventDateTime.strftime('%d %b %Y · %H:%M') }}
+          </span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Calendar download -->
+  <!-- Downloads a standard .ics file-->
+  <div class="flex-center gap-12 mb-24" style="flex-wrap:wrap;">
+    {% if event.EventDateTime %}
+    <a href="{{ url_for('api.event_ics', event_id=event.EventID) }}"
+       class="btn btn-outline btn-sm"
+       download>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download .ics
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Results table -->
+  <div class="section-title">Results &amp; Entry List</div>
+
+  {% if entries %}
+  <div class="card">
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Pos</th>
+            <th>#</th>
+            <th>Driver(s)</th>
+            <th>Team</th>
+            <th>Category</th>
+            <th>Class</th>
+            <th>Points</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+          {% set result = entry.results %}
+          <tr>
+            <!-- Position -->
+            <td>
+              {% if result %}
+                {% if result.DNF %}
+                  <span class="dnf-badge">DNF</span>
+                {% elif result.Position %}
+                  <span class="pos-badge pos-{{ result.Position if result.Position <= 3 else 'other' }}">
+                    {{ result.Position }}
+                  </span>
+                {% else %}—{% endif %}
+              {% else %}—{% endif %}
+            </td>
+
+            <!-- Car number -->
+            <td style="font-family:var(--font-mono);font-size:13px;font-weight:600;">
+              #{{ entry.EntryNumber or '—' }}
+            </td>
+
+            <!-- Drivers -->
+            <td>
+              {% if entry.drivers %}
+                {% for driver in entry.drivers %}
+                  <div style="font-size:13px;font-weight:{% if loop.first %}600{% else %}400{% endif %};">
+                    {{ driver.DriverName }}
+                    {% if driver.Nationality %}
+                      <span style="font-size:11px;color:var(--text-3);font-family:var(--font-mono);">{{ driver.Nationality }}</span>
+                    {% endif %}
+                    {% if driver.fia_category %}
+                      <span class="tag tag-default" style="font-size:9px;padding:1px 4px;vertical-align:middle;">{{ driver.fia_category.Categorisation }}</span>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              {% else %}—{% endif %}
+            </td>
+
+            <!-- Team -->
+            <td style="font-size:13px;color:var(--text-2);">
+              {{ entry.team.TeamName if entry.team else '—' }}
+            </td>
+
+            <!-- Category (car type) -->
+            <td>
+              {% if entry.cat %}
+                <span class="tag tag-default">{{ entry.cat.CategoryName }}</span>
+              {% else %}—{% endif %}
+            </td>
+
+            <!-- Class (Pro/Pro-Am/Am) -->
+            <td>
+              {% if entry.cls %}
+                <span class="tag tag-success">{{ entry.cls.ClassName }}</span>
+              {% else %}—{% endif %}
+            </td>
+
+            <!-- Points -->
+            <td style="font-family:var(--font-mono);font-size:13px;">
+              {% if result and result.Points is not none %}
+                <span style="color:var(--accent);font-weight:600;">{{ result.Points | int }}</span>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% else %}
+  <div style="padding:48px;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);">
+    <p style="color:var(--text-3);font-size:14px;">No entry data available for this event yet.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

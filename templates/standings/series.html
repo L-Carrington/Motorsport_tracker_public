@@ -1,0 +1,665 @@
+<!--Standings for a series-->
+{% extends "base.html" %}
+{% block title %}{{ series.SeriesName }} Standings — Motorsports Tracker{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Standings-specific styles*/
+
+  /* Filter bar — horizontal row of labelled dropdowns */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 20px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    margin-bottom: 28px;
+  }
+
+  .filter-bar label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+
+  /* Select dropdown — overrides browser default styling */
+  .filter-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: 7px 28px 7px 10px;
+    font-size: 13px;
+    font-family: var(--font-body);
+    cursor: pointer;
+    outline: none;
+    /* Custom arrow via background SVG — hides the browser's default arrow */
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a6475' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    transition: border-color var(--transition);
+  }
+
+  .filter-select:focus  { border-color: var(--accent); }
+  .filter-select option { background: var(--surface-2); }
+
+  /* Active filter tag — shows which filter is currently applied */
+  .active-filter-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: var(--accent-glow);
+    border: 1px solid rgba(232,40,42,0.3);
+    border-radius: 2px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* Remove filter × button */
+  .active-filter-tag a {
+    color: var(--accent);
+    line-height: 1;
+    font-size: 14px;
+    opacity: 0.7;
+  }
+  .active-filter-tag a:hover { opacity: 1; }
+
+  /* Leader highlight — highlight first row in the standings */
+  .standings-leader td:first-child {
+    border-left: 3px solid var(--accent);
+  }
+
+  /* Points cell — right-aligned, monospace, prominent */
+  .pts-cell {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 900;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* Gap to leader — small dimmed text below points showing deficit */
+  .pts-gap {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-3);
+    display: block;
+    text-align: right;
+  }
+
+  /* Mini round dots — coloured dots in the round breakdown column */
+  .round-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin: 1px;
+    cursor: default;
+  }
+
+  /* Chart container */
+  .chart-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-top: 28px;
+    position: relative;
+  }
+
+  /* Tab buttons for switching between Driver / Team view on mobile */
+  .standings-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px;
+    width: fit-content;
+  }
+
+  .standings-tab {
+    padding: 7px 18px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-2);
+    border-radius: 3px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    transition: all var(--transition);
+  }
+
+  .standings-tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* Section that can be toggled by tabs */
+  .standings-section { display: block; }
+  .standings-section.hidden { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-header-inner">
+      <div class="breadcrumb">
+        <a href="{{ url_for('main.index') }}">Home</a>
+        <span class="sep">/</span>
+        <a href="{{ url_for('standings.standings_home') }}">Standings</a>
+        <span class="sep">/</span>
+        {{ series.SeriesName }}
+      </div>
+
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;
+                  flex-wrap:wrap;gap:16px;">
+        <h1 class="page-title">{{ series.SeriesName }}<br>
+          <span style="font-size:0.45em;color:var(--text-2);font-style:italic;">
+            Championship Standings
+          </span>
+        </h1>
+        <!-- Link back to the series schedule page -->
+        <a href="{{ url_for('series.series_detail', series_id=series.SeriesID) }}"
+           class="btn btn-outline btn-sm" style="margin-bottom:12px;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          View Schedule
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary stat boxes -->
+  <!-- Quick numbers at the top so the user immediately knows the season context -->
+  <div class="grid-4" style="gap:14px;margin-bottom:28px;">
+
+    <div class="stat-box">
+      <div class="stat-label">Rounds Completed</div>
+      <div class="stat-value accent">{{ rounds_completed or 0 }}</div>
+    </div>
+
+    <div class="stat-box">
+      <div class="stat-label">Drivers</div>
+      <div class="stat-value">{{ full_driver_count }}</div>
+    </div>
+
+    <div class="stat-box">
+      <div class="stat-label">Teams</div>
+      <div class="stat-value">{{ full_team_count }}</div>
+    </div>
+
+    <!-- Championship leader name + points — only shown if standings exist -->
+    <div class="stat-box">
+      <div class="stat-label">Championship Leader</div>
+      {% if driver_standings %}
+        {% set leader = driver_standings[0] %}
+        <div class="stat-value" style="font-size:20px;line-height:1.2;">
+          {{ leader.driver.DriverName.split()[-1] | upper }}
+        </div>
+        <div style="font-size:12px;color:var(--accent);font-family:var(--font-mono);
+                    margin-top:2px;">
+          {{ leader.points | int }} pts
+        </div>
+      {% else %}
+        <div class="stat-value" style="color:var(--text-3);">—</div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Filter bar -->
+  {% if categories or classes %}
+  <form method="GET" id="filter-form" action="{{ url_for('standings.series_standings', series_id=series.SeriesID) }}">
+
+    <div class="filter-bar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" style="color:var(--text-3);">
+        <polygon points="22,3 2,3 10,12.46 10,19 14,21 14,12.46"/>
+      </svg>
+      <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-3);
+                   letter-spacing:0.08em;text-transform:uppercase;">Filter:</span>
+
+      <!-- Category dropdown — car type filter (GT3, LMP2, etc.) -->
+      {% if categories %}
+      <label for="cat-select">Category</label>
+      <select id="cat-select" name="category_id" class="filter-select"
+              onchange="document.getElementById('filter-form').submit()">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.CategoryID }}"
+                  {% if category_id == cat.CategoryID %}selected{% endif %}>
+            {{ cat.CategoryName }}
+          </option>
+        {% endfor %}
+      </select>
+      {% endif %}
+
+      <!-- Class dropdown — driver level filter (Pro, Pro-Am, Am) -->
+      {% if classes %}
+      <label for="cls-select">Class</label>
+      <select id="cls-select" name="class_id" class="filter-select"
+              onchange="document.getElementById('filter-form').submit()">
+        <option value="">All Classes</option>
+        {% for cls in classes %}
+          <option value="{{ cls.ClassID }}"
+                  {% if class_id == cls.ClassID %}selected{% endif %}>
+            {{ cls.ClassName }}
+          </option>
+        {% endfor %}
+      </select>
+      {% endif %}
+
+      <!-- Show active filter tags so users can see what's filtered and clear it -->
+      {% if selected_category %}
+        <span class="active-filter-tag">
+          {{ selected_category.CategoryName }}
+          <a href="{{ url_for('standings.series_standings', series_id=series.SeriesID,
+                              class_id=class_id if class_id else '') }}"
+             title="Remove filter">×</a>
+        </span>
+      {% endif %}
+      {% if selected_class %}
+        <span class="active-filter-tag">
+          {{ selected_class.ClassName }}
+          <a href="{{ url_for('standings.series_standings', series_id=series.SeriesID,
+                              category_id=category_id if category_id else '') }}"
+             title="Remove filter">×</a>
+        </span>
+      {% endif %}
+
+    </div>
+  </form>
+  {% endif %}
+
+  <!-- Tab toggles (mobile: switch between driver/team tables) -->
+  <div class="standings-tabs">
+    <button class="standings-tab active" onclick="showTab('drivers', this)">Drivers</button>
+    <button class="standings-tab"        onclick="showTab('teams',   this)">Teams</button>
+  </div>
+
+  <!-- Driver Standings table -->
+  <div class="standings-section" id="tab-drivers">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+      <div class="section-title" style="margin-bottom:0;">Driver Championship</div>
+      {% if full_driver_count > 10 %}
+      <!--View full driver standings link-->
+        <a href="{{ url_for('standings.driver_standings_full', series_id=series.SeriesID,
+                            category_id=category_id or '', class_id=class_id or '') }}"
+           class="btn btn-ghost btn-sm">
+          View all {{ full_driver_count }} drivers →
+        </a>
+      {% endif %}
+    </div>
+
+    <div class="card" style="overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:44px;">Pos</th>
+            <th>Driver</th>
+            <th>Nationality</th>
+            <th style="text-align:right;">Points</th>
+            <!-- Only show round columns if past events exist (avoids empty columns) -->
+            {% if past_events %}
+              <th style="text-align:center;">Wins</th>
+              <th style="text-align:center;">Podiums</th>
+              <th style="text-align:center;">Starts</th>
+              <th style="text-align:center;">Best</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% if driver_standings %}
+            {% set leader_pts = driver_standings[0].points %}
+
+            {% for row in driver_standings %}
+            <!-- Add .standings-leader class to the first row for the red left border-->
+            <tr class="{% if loop.first %}standings-leader{% endif %}">
+
+              <!-- Position badge — gold/silver/bronze for top 3, plain for rest -->
+              <td>
+                <span class="pos-badge pos-{{ row.position if row.position <= 3 else 'other' }}">
+                  {{ row.position }}
+                </span>
+              </td>
+
+              <!-- Driver name + FIA categorisation badge -->
+              <td>
+                <span style="font-family:var(--font-display);font-size:15px;
+                             font-weight:700;text-transform:uppercase;letter-spacing:0.03em;">
+                  {{ row.driver.DriverName }}
+                </span>
+                {% if row.driver.fia_category %}
+                  <span class="tag tag-default" style="font-size:9px;vertical-align:middle;
+                                                        margin-left:6px;">
+                    {{ row.driver.fia_category.Categorisation }}
+                  </span>
+                {% endif %}
+              </td>
+
+              {# Nationality #}
+              <td style="color:var(--text-2);font-size:13px;">
+                {{ row.driver.Nationality or '—' }}
+              </td>
+
+              {# Points cell — large display font + gap-to-leader below #}
+              <td class="pts-cell">
+                {{ row.points | int }}
+                <!-- Gap to leader -->
+                {% if not loop.first %}
+                  <span class="pts-gap">
+                    –{{ (leader_pts - row.points) | int }}
+                  </span>
+                {% else %}
+                  <!--Leader row — no gap to show, just a subtle indicator -->
+                  <span class="pts-gap" style="color:var(--accent);">leader</span>
+                {% endif %}
+              </td>
+
+              {% if past_events %}
+              <td style="text-align:center;font-family:var(--font-mono);font-size:13px;">
+                {{ row.wins }}
+              </td>
+              <td style="text-align:center;font-family:var(--font-mono);font-size:13px;">
+                {{ row.podiums }}
+              </td>
+              <td style="text-align:center;font-family:var(--font-mono);font-size:13px;
+                         color:var(--text-2);">
+                {{ row.entries }}
+              </td>
+              <td style="text-align:center;">
+                {% if row.best %}
+                  <span class="pos-badge pos-{{ row.best if row.best <= 3 else 'other' }}"
+                        style="font-size:11px;">
+                    {{ row.best }}
+                  </span>
+                {% else %}
+                  <span style="color:var(--text-3);">—</span>
+                {% endif %}
+              </td>
+              {% endif %}
+
+            </tr>
+            {% endfor %}
+
+          {% else %}
+            <!-- Empty state -->
+            <tr>
+              <td colspan="8" style="text-align:center;padding:40px;color:var(--text-3);">
+                No standings data yet.
+                {% if selected_category or selected_class %}
+                  Try removing the filter.
+                {% else %}
+                  Results will appear once events have been completed.
+                {% endif %}
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- Team Standings table - initially hidden on mobile-->
+  <div class="standings-section hidden" id="tab-teams" style="margin-top:32px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+      <div class="section-title" style="margin-bottom:0;">Team / Constructor Championship</div>
+      {% if full_team_count > 10 %}
+        <a href="{{ url_for('standings.team_standings_full', series_id=series.SeriesID,
+                            category_id=category_id or '', class_id=class_id or '') }}"
+           class="btn btn-ghost btn-sm">
+          View all {{ full_team_count }} teams →
+        </a>
+      {% endif %}
+    </div>
+
+    <div class="card" style="overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:44px;">Pos</th>
+            <th>Team</th>
+            <th style="text-align:right;">Points</th>
+            {% if past_events %}
+              <th style="text-align:center;">Wins</th>
+              <th style="text-align:center;">Podiums</th>
+              <th style="text-align:center;">Entries</th>
+              <th style="text-align:center;">Best</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% if team_standings %}
+            {% set leader_pts = team_standings[0].points %}
+
+            {% for row in team_standings %}
+            <tr class="{% if loop.first %}standings-leader{% endif %}">
+
+              <td>
+                <span class="pos-badge pos-{{ row.position if row.position <= 3 else 'other' }}">
+                  {{ row.position }}
+                </span>
+              </td>
+
+              <td>
+                <span style="font-family:var(--font-display);font-size:15px;
+                             font-weight:700;text-transform:uppercase;letter-spacing:0.03em;">
+                  {{ row.team.TeamName }}
+                </span>
+              </td>
+
+              <td class="pts-cell">
+                {{ row.points | int }}
+                {% if not loop.first %}
+                  <span class="pts-gap">–{{ (leader_pts - row.points) | int }}</span>
+                {% else %}
+                  <span class="pts-gap" style="color:var(--accent);">leader</span>
+                {% endif %}
+              </td>
+
+              {% if past_events %}
+              <td style="text-align:center;font-family:var(--font-mono);font-size:13px;">
+                {{ row.wins }}
+              </td>
+              <td style="text-align:center;font-family:var(--font-mono);font-size:13px;">
+                {{ row.podiums }}
+              </td>
+              <td style="text-align:center;font-family:var(--font-mono);font-size:13px;
+                         color:var(--text-2);">
+                {{ row.entries }}
+              </td>
+              <td style="text-align:center;">
+                {% if row.best %}
+                  <span class="pos-badge pos-{{ row.best if row.best <= 3 else 'other' }}"
+                        style="font-size:11px;">{{ row.best }}</span>
+                {% else %}
+                  <span style="color:var(--text-3);">—</span>
+                {% endif %}
+              </td>
+              {% endif %}
+
+            </tr>
+            {% endfor %}
+
+          {% else %}
+            <tr>
+              <td colspan="7" style="text-align:center;padding:40px;color:var(--text-3);">
+                No team standings data yet.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>{# /tab-teams #}
+
+
+ <!-- Points Progression Chart-->
+
+  {% if past_events and round_data %}
+  <div class="chart-wrap">
+    <div class="section-title" style="margin-bottom:20px;">Points Progression — Top 5 Drivers</div>
+    <canvas id="points-chart" height="120"
+            aria-label="Points progression chart for top 5 drivers"
+            role="img"></canvas>
+  </div>
+  {% endif %}
+
+</div>{# /container #}
+{% endblock %}
+
+
+{% block extra_js %}
+{# Chart.js — only loaded on standings pages, not globally #}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+
+
+//Tab switching - toggles which standings section is visible.
+
+function showTab(tab, btn) {
+  // Hide both sections
+  document.querySelectorAll('.standings-section').forEach(el => {
+    el.classList.add('hidden');
+  });
+  // Remove active class from all tab buttons
+  document.querySelectorAll('.standings-tab').forEach(el => {
+    el.classList.remove('active');
+  });
+  // Show the selected section and activate its button
+  document.getElementById('tab-' + tab).classList.remove('hidden');
+  btn.classList.add('active');
+}
+
+// On desktop  show both sections simultaneously by removing the initial 'hidden' class from the teams section
+if (window.innerWidth >= 768) {
+  const teamsSection = document.getElementById('tab-teams');
+  if (teamsSection) {
+    teamsSection.classList.remove('hidden');
+    teamsSection.style.marginTop = '32px';
+  }
+}
+
+
+//Points progression chart 
+(function () {
+  const canvas = document.getElementById('points-chart');
+  if (!canvas) return;  // Chart section not rendered (no past events or no data)
+
+  const rawData = {{ round_data | tojson }};
+
+  //Colour palette for the 5 driver lines
+  const COLOURS = [
+    '#e8282a',   
+    '#3b82f6',   
+    '#22c55e',   
+    '#f59e0b',   
+    '#a855f7',   
+  ];
+
+  //Build x-axis labels from the first driver's round names
+  const labels = rawData.length > 0
+    ? rawData[0].rounds.map(r => r.event_name)
+    : [];
+
+  //Build cumulative points datasets — each driver's line shows their running championship total after each round
+  const datasets = rawData.map((driverRow, i) => {
+    let cumulative = 0;
+    const cumulativePoints = driverRow.rounds.map(r => {
+      cumulative += r.points;
+      return cumulative;
+    });
+
+    return {
+      label:           driverRow.driver.DriverName,
+      data:            cumulativePoints,
+      borderColor:     COLOURS[i],
+      backgroundColor: COLOURS[i] + '22',  
+      borderWidth:     2,
+      pointRadius:     4,
+      pointHoverRadius: 6,
+      tension:         0.3,   
+    };
+  });
+
+  // reate the Chart.js line chart
+  new Chart(canvas, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      interaction: {
+        //shows all drivers' values at the same round on hover
+        mode: 'index',
+        intersect: false,
+      },
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: {
+            color: '#9aa3b0', 
+            font: { family: "'Barlow', sans-serif", size: 12 },
+            boxWidth: 12,
+            padding: 16,
+          },
+        },
+        tooltip: {
+          backgroundColor: '#1e2229',  
+          borderColor:     '#2a3040', 
+          borderWidth: 1,
+          titleColor: '#e8eaed',
+          bodyColor:  '#9aa3b0',
+          padding: 12,
+          callbacks: {
+            // Format values as "142 pts" instead of "142"
+            label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y} pts`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid:  { color: '#2a3040' },  
+          ticks: { color: '#5a6475', font: { size: 11 } },
+        },
+        y: {
+          grid:  { color: '#2a3040' },
+          ticks: {
+            color: '#5a6475',
+            font: { family: "'Share Tech Mono', monospace", size: 11 },
+            // Format y-axis tick labels as "142 pts"
+            callback: (val) => val + ' pts',
+          },
+        },
+      },
+    },
+  });
+})();
+</script>
+{% endblock %}

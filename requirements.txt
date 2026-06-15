@@ -1,0 +1,24 @@
+#Dependencies
+
+Flask==3.0.3 
+
+
+Flask-SQLAlchemy==3.1.1     # Flask integration for SQLAlchemy ORM
+SQLAlchemy==2.0.36          # ORM 
+PyMySQL==1.1.1              
+cryptography==42.0.8        
+
+
+Werkzeug==3.0.3             
+
+requests==2.32.3            # HTTP requests used by scraper + OpenWeatherMap API
+urllib3==2.2.1              # HTTP library used by requests; urllib3.Retry used in scraper
+
+
+beautifulsoup4==4.12.3      # HTML parser for scrapers
+#lxml==5.2.1                 # Faster HTML parser
+
+
+gunicorn==22.0.0            # Production WSGI server for Render deployment
+
+python-dotenv==1.0.1        # Loads .env file for local development

@@ -1,0 +1,20 @@
+
+#Render deployment configuration
+services:
+  - type: web
+    name: motorsports-tracker
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 2 --bind 0.0.0.0:$PORT --timeout 120
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true          
+      - key: DATABASE_URL
+        sync: false                  
+      - key: OPENWEATHER_API_KEY
+        sync: false          
+      - key: SCRAPER_TOKEN
+        sync: false        
+      - key: PYTHON_VERSION
+        value: 3.11.0

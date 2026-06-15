@@ -1,0 +1,188 @@
+<!--List all favourite series and tracks-->
+{% extends "base.html" %}
+{% block title %}My Favourites — Motorsports Tracker{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-header-inner">
+      <div class="breadcrumb">
+        <a href="{{ url_for('main.index') }}">Home</a>
+        <span class="sep">/</span>
+        <a href="{{ url_for('profile.dashboard') }}">Dashboard</a>
+        <span class="sep">/</span>
+        Favourites
+      </div>
+      <h1 class="page-title">My Favourites</h1>
+    </div>
+  </div>
+
+  <div class="grid-2" style="gap:24px;align-items:start;">
+
+    <!-- Saved Series -->
+    <div>
+      <div class="section-title">Saved Series ({{ user.favourite_series | length }})</div>
+
+      {% if user.favourite_series %}
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for s in user.favourite_series %}
+        <div class="card" style="overflow:visible;">
+          <div style="padding:16px 20px;display:flex;align-items:center;gap:12px;">
+
+            <!-- Series name links to series detail -->
+            <a href="{{ url_for('series.series_detail', series_id=s.SeriesID) }}"
+               style="font-family:var(--font-display);font-size:15px;font-weight:700;
+                      text-transform:uppercase;letter-spacing:0.03em;flex:1;">
+              {{ s.SeriesName }}
+            </a>
+
+            <!-- Event count -->
+            <span class="tag tag-default">
+              {{ series_event_counts.get(s.SeriesID, 0) }} events
+            </span>
+
+            <!-- iCal subscribe -->
+            <a href="{{ url_for('api.series_ics', series_id=s.SeriesID) }}"
+               class="btn btn-outline btn-sm">
+              📅 .ics
+            </a>
+
+            <!-- Remove from favourites -->
+            <button class="btn btn-ghost btn-sm"
+                    onclick="removeFavourite('series', {{ s.SeriesID }}, this)"
+                    style="color:var(--accent);">
+              ✕ Remove
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% else %}
+      <div style="padding:32px;text-align:center;background:var(--surface);
+                  border:1px solid var(--border);border-radius:var(--radius-lg);">
+        <p style="color:var(--text-3);font-size:13px;margin-bottom:12px;">
+          No saved series yet.
+        </p>
+        <a href="{{ url_for('series.list_series') }}" class="btn btn-outline btn-sm">
+          Browse Series →
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Saved Circuits -->
+    <div>
+      <div class="section-title">Saved Circuits ({{ user.favourite_tracks | length }})</div>
+
+      {% if user.favourite_tracks %}
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for track in user.favourite_tracks %}
+        <div class="card">
+          <div style="padding:14px 20px;display:flex;align-items:center;gap:12px;">
+
+            <a href="{{ url_for('tracks.track_detail', track_id=track.TrackID) }}"
+               style="font-family:var(--font-display);font-size:14px;font-weight:700;
+                      text-transform:uppercase;letter-spacing:0.03em;flex:1;">
+              {{ track.TrackName }}
+            </a>
+
+            {% if track.FIA_Grade %}
+              <span class="tag fia-{{ track.FIA_Grade }}">FIA {{ track.FIA_Grade }}</span>
+            {% endif %}
+
+            <button class="btn btn-ghost btn-sm"
+                    onclick="removeFavourite('track', {{ track.TrackID }}, this)"
+                    style="color:var(--accent);">
+              ✕ Remove
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% else %}
+      <div style="padding:32px;text-align:center;background:var(--surface);
+                  border:1px solid var(--border);border-radius:var(--radius-lg);">
+        <p style="color:var(--text-3);font-size:13px;margin-bottom:12px;">
+          No saved circuits yet.
+        </p>
+        <a href="{{ url_for('main.map_view') }}" class="btn btn-outline btn-sm">
+          Explore Map →
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Personal Calendar -->
+  {% if personal_calendar %}
+  <div class="mt-32">
+    <div class="section-title">
+      Upcoming Races — Full Calendar
+      <span style="font-size:11px;color:var(--text-3);font-weight:400;
+                   text-transform:none;letter-spacing:0;margin-left:8px;">
+        {{ personal_calendar | length }} event{{ 's' if personal_calendar | length != 1 }}
+      </span>
+    </div>
+
+    <div class="card">
+      {% for event in personal_calendar %}
+      <a href="{{ url_for('events.event_detail', event_id=event.EventID) }}" class="event-row">
+        {% if event.EventDateTime %}
+        <div class="event-date-block">
+          <div class="month">{{ event.EventDateTime.strftime('%b') }}</div>
+          <div class="day">{{ event.EventDateTime.strftime('%-d') }}</div>
+        </div>
+        {% endif %}
+        <div class="event-info">
+          <div class="event-name">{{ event.EventName or 'Event' }}</div>
+          <div class="event-meta">
+            {% if event.series %}
+              <span class="tag tag-accent" style="font-size:9px;margin-right:6px;">
+                {{ event.series.SeriesName }}
+              </span>
+            {% endif %}
+            {{ event.track.TrackName if event.track else '—' }}
+            {% if event.EventDateTime %} · {{ event.EventDateTime.strftime('%d %b %Y') }}{% endif %}
+          </div>
+        </div>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" style="color:var(--text-3);flex-shrink:0;">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Function to remove a favourite series or track
+async function removeFavourite(type, id, btn) {
+  try {
+    const res = await fetch(`/api/favourites/${type}/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      // Find the parent .card element and animate it out before removing
+      const card = btn.closest('.card');
+      if (card) {
+        card.style.transition = 'opacity 0.2s, transform 0.2s';
+        card.style.opacity    = '0';
+        card.style.transform  = 'translateX(-8px)';
+        setTimeout(() => card.remove(), 220);
+      }
+    } else if (res.status === 401) {
+      window.location.href = '/auth/login';
+    }
+  } catch (err) {
+    console.error('Remove favourite failed:', err);
+  }
+}
+</script>
+{% endblock %}

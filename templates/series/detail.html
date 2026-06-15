@@ -1,0 +1,115 @@
+<!--Detail view for a specific series-->
+{% extends "base.html" %}
+{% block title %}{{ series.SeriesName }} — Motorsports Tracker{% endblock %}
+{% block meta_description %}Schedule, results and standings for {{ series.SeriesName }}.{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-header-inner">
+      <div class="breadcrumb">
+        <a href="{{ url_for('main.index') }}">Home</a>
+        <span class="sep">/</span>
+        <a href="{{ url_for('series.list_series') }}">Series</a>
+        <span class="sep">/</span>
+        {{ series.SeriesName }}
+      </div>
+      <div class="flex-center gap-16" style="flex-wrap:wrap;">
+        <h1 class="page-title">{{ series.SeriesName }}</h1>
+        {% if session.get('user_id') %}
+        <button class="fav-btn" data-type="series" data-id="{{ series.SeriesID }}">
+          <span class="icon">★</span>
+          <span class="fav-label">Save</span>
+        </button>
+        {% endif %}
+      </div>
+      {% if series.Description %}
+      <p class="page-subtitle" style="max-width:640px;">{{ series.Description }}</p>
+      {% endif %}
+
+      {% if series.categories %}
+      <div class="flex-center gap-8 mt-16" style="flex-wrap:wrap;">
+        {% for cat in series.categories %}
+          <span class="tag tag-accent">{{ cat.CategoryName }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Actions row -->
+  <div class="flex-center gap-12 mb-24" style="flex-wrap:wrap;">
+    <a href="{{ url_for('api.series_ics', series_id=series.SeriesID) }}" class="btn btn-outline btn-sm">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Subscribe (.ics)
+    </a>
+    <a href="{{ url_for('series.series_events', series_id=series.SeriesID) }}" class="btn btn-outline btn-sm">
+      All Events
+    </a>
+  </div>
+
+  <div class="grid-2" style="align-items:start;">
+
+    <!-- Upcoming events -->
+    <div>
+      <div class="section-title">Upcoming Events</div>
+      <div class="card">
+        {% if upcoming %}
+          {% for e in upcoming %}
+          <a href="{{ url_for('events.event_detail', event_id=e.EventID) }}" class="event-row">
+            {% if e.EventDateTime %}
+            <div class="event-date-block">
+              <div class="month">{{ e.EventDateTime.strftime('%b') }}</div>
+              <div class="day">{{ e.EventDateTime.strftime('%-d') }}</div>
+            </div>
+            {% endif %}
+            <div class="event-info">
+              <div class="event-name">{{ e.EventName or 'Event' }}</div>
+              <div class="event-meta">
+                {{ e.track.TrackName if e.track else '—' }}
+                {% if e.EventDateTime %} · {{ e.EventDateTime.strftime('%H:%M') }}{% endif %}
+              </div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-3);flex-shrink:0"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+          {% endfor %}
+        {% else %}
+          <div style="padding:32px;text-align:center;color:var(--text-3);font-size:13px;">No upcoming events.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Recent results -->
+    <div>
+      <div class="section-title">Recent Results</div>
+      <div class="card">
+        {% if past %}
+          {% for e in past %}
+          <a href="{{ url_for('events.event_detail', event_id=e.EventID) }}" class="event-row">
+            {% if e.EventDateTime %}
+            <div class="event-date-block">
+              <div class="month">{{ e.EventDateTime.strftime('%b') }}</div>
+              <div class="day">{{ e.EventDateTime.strftime('%-d') }}</div>
+            </div>
+            {% endif %}
+            <div class="event-info">
+              <div class="event-name">{{ e.EventName or 'Event' }}</div>
+              <div class="event-meta">
+                {{ e.track.TrackName if e.track else '—' }}
+                {% if e.EventDateTime %} · {{ e.EventDateTime.year }}{% endif %}
+              </div>
+            </div>
+            <span class="tag tag-default" style="flex-shrink:0;">Results</span>
+          </a>
+          {% endfor %}
+        {% else %}
+          <div style="padding:32px;text-align:center;color:var(--text-3);font-size:13px;">No past events.</div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
